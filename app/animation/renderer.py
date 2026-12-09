@@ -14,7 +14,15 @@ def _find_rendered_video(media_dir: Path, scene_name: str) -> Path:
 
 
 def render_video(problem: dict, run_dir: str | Path, quality: str = "m", explanation=None) -> str:
-    """Render one isolated request; script, Manim intermediates and MP4 stay under run_dir."""
+    """Render one isolated request; import/check Manim only when video is requested."""
+    try:
+        import manim  # noqa: F401
+    except ImportError as exc:
+        raise RuntimeError(
+            "Manim is not installed in this deployment. Install requirements-video.txt "
+            "for local rendering, or run video rendering on a dedicated worker."
+        ) from exc
+
     run_path = Path(run_dir).resolve()
     video_dir = run_path / "video"
     media_dir = video_dir / "manim_media"
