@@ -3,31 +3,39 @@ import subprocess
 import sys
 from pathlib import Path
 
+from app.animation.compiler import compile_problem_scene
 
-def render_video(problem: dict, output_dir: str, quality: str = "m") -> str:
-    if "container with most water" not in str(problem.get("title", "")).lower():
-        raise NotImplementedError(
-            "The starter Manim renderer currently supports LeetCode 11 (Container With Most Water)."
-        )
-    output = Path(output_dir).resolve()
-    output.mkdir(parents=True, exist_ok=True)
-    scene_file = Path(__file__).with_name("scenes.py")
+
+def _find_rendered_video(media_dir: Path, scene_name: str) -> Path:
+    candidates = list(media_dir.rglob(f"{scene_name}.mp4"))
+    if not candidates:
+        raise RuntimeError("Manim completed but no MP4 output was found.")
+    return max(candidates, key=lambda path: path.stat().st_mtime)
+
+
+def render_video(problem: dict, run_dir: str | Path, quality: str = "m", explanation=None) -> str:
+    """Render one isolated request; script, Manim intermediates and MP4 stay under run_dir."""
+    run_path = Path(run_dir).resolve()
+    video_dir = run_path / "video"
+    media_dir = video_dir / "manim_media"
+    video_dir.mkdir(parents=True, exist_ok=True)
+    script_path = video_dir / "generated_scene.py"
+    scene_name = "LeetAIProblemScene"
+    script_path.write_text(compile_problem_scene(problem, explanation), encoding="utf-8")
+
     command = [
-        sys.executable, "-m", "manim", str(scene_file),
-        "ContainerWithMostWaterScene", f"-q{quality}",
-        "--media_dir", str(output / "manim_media"),
+        sys.executable, "-m", "manim", str(script_path), scene_name,
+        f"-q{quality}", "--media_dir", str(media_dir), "--disable_caching",
     ]
     completed = subprocess.run(
-        command, capture_output=True, text=True, timeout=600, env=os.environ.copy()
+        command, capture_output=True, text=True, timeout=900,
+        env=os.environ.copy(), cwd=run_path,
     )
     if completed.returncode:
-        raise RuntimeError(
-            "Manim rendering failed: "
-            + (completed.stderr[-1500:] or completed.stdout[-1500:])
-        )
-    videos = list((output / "manim_media").rglob("ContainerWithMostWaterScene.mp4"))
-    if not videos:
-        raise RuntimeError("Manim completed but no MP4 output was found.")
-    target = output / "leetcode_explanation.mp4"
-    target.write_bytes(videos[-1].read_bytes())
+        details = (completed.stderr or completed.stdout)[-5000:]
+        raise RuntimeError("Manim rendering failed:\n" + details)
+    rendered = _find_rendered_video(media_dir, scene_name)
+    target = video_dir / "leetcode_explanation.mp4"
+    if rendered.resolve() != target.resolve():
+        target.write_bytes(rendered.read_bytes())
     return str(target)

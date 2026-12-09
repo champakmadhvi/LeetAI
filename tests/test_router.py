@@ -17,7 +17,9 @@ class FakeModel:
 
 
 def test_gemini_keys_are_tried_before_groq():
-    settings = Settings(gemini_api_keys="g1,g2", groq_api_keys="r1,r2", key_cooldown_seconds=100)
+    settings = Settings(
+        gemini_api_keys="g1,g2", groq_api_keys="r1,r2", key_cooldown_seconds=100
+    )
     calls = []
 
     def factory(provider, key, model, temperature):

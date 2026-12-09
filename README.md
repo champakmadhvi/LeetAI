@@ -1,6 +1,6 @@
 # LeetAI
 
-LeetAI turns a LeetCode problem number into a structured explanation and an optional Manim walkthrough. This MVP includes a FastAPI backend, small browser frontend, shared Gemini-first/Groq-second key rotation, a problem-analysis agent, and a starter two-pointer renderer.
+LeetAI turns a LeetCode problem number into a structured, beginner-friendly algorithm lesson and an optional Manim explainer video. It includes a FastAPI backend, browser frontend, Gemini-first/Groq-second provider failover, structured analysis, and per-job output isolation.
 
 ## Quick start
 
@@ -16,53 +16,51 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-Add multiple keys in order to `.env`:
+Configure keys in `.env`:
 
 ```dotenv
-GEMINI_API_KEYS=gemini_key_1,gemini_key_2,gemini_key_3
-GROQ_API_KEYS=groq_key_1,groq_key_2
-GEMINI_MODEL=gemini-3.8-flash
+GEMINI_API_KEYS=your_gemini_key
+GROQ_API_KEYS=your_groq_key
+GEMINI_MODEL=gemini-2.5-flash
 GROQ_MODEL=openai/gpt-oss-120b
+MANIM_RENDER_ENABLED=false
+OUTPUT_DIR=runs
 ```
 
-Alternatively set `GEMINI_API_KEY_1`, `GEMINI_API_KEY_2`, `GROQ_API_KEY_1`, etc. A comma-separated variable takes precedence for its provider. Never commit `.env`.
-
-Start the app:
-
-```bash
-uvicorn app.main:app --reload
-```
-
-Open http://127.0.0.1:8000.
-
-## Provider failover
-
-Every LLM-backed agent uses the same `LLMRouter`. Requests try Gemini keys in configured order; after Gemini keys are unavailable due to rate limits, quota, invalid credentials, or temporary provider errors, the router tries Groq keys in order. Quota and rate-limit errors cool down a key for `KEY_COOLDOWN_SECONDS`. Invalid request/model errors are surfaced rather than retried with unrelated credentials. Keys are never shown in API responses or frontend code.
-
-Rotation is best-effort, not a way to bypass provider quotas. State is held in process memory, so multi-worker deployments should use Redis or another shared store. Free-tier quotas and model availability can change independently of LeetAI.
+Start the app with `uvicorn app.main:app --reload`, then open http://127.0.0.1:8000.
 
 ## API
 
-- `GET /api/health` — provider key counts and status, never secrets.
-- `POST /api/generate` — JSON body: `{"problem_number":11,"language":"python","render_video":false}`.
-- `GET /api/jobs/{job_id}` — poll a generation job.
-- `GET /api/jobs/{job_id}/video` — download an MP4 after rendering.
+`POST /api/generate` accepts `{"problem_number":11,"language":"python","render_video":false}`. Poll `GET /api/jobs/{job_id}`. When rendering is enabled, retrieve the MP4 from `GET /api/jobs/{job_id}/video`.
+
+## Run layout
+
+Every generation has its own folder under `runs/`. No jobs share generated audio, media or final-video directories.
+
+```text
+runs/lc_0011_<job-id>/
+├── request.json
+├── metadata.json
+├── problem/source.json
+├── analysis/{explanation.json,explanation.md}
+├── storyboard/beats.json
+└── video/{generated_scene.py,leetcode_explanation.mp4,manim_media/}
+```
+
+`OUTPUT_DIR` accepts an absolute path or a path relative to the repository root. Its default is `runs/`.
 
 ## Manim
 
-Install Manim and system dependencies using the [official installation guide](https://docs.manim.community/en/stable/installation.html). Set `MANIM_RENDER_ENABLED=true` to enable rendering. The starter renderer supports LeetCode 11 (Container With Most Water) only. The current scene demonstrates deterministic two-pointer movement; it is not yet driven by a general execution-trace compiler.
+Install Manim and system dependencies using the official [installation guide](https://docs.manim.community/en/stable/installation.html). Set `MANIM_RENDER_ENABLED=true` to enable video rendering and choose `MANIM_QUALITY` (`l`, `m`, `h`, or `k`). A run's generated script, media intermediates, and final MP4 are stored together under that run's `video/` folder.
+
+The current generic renderer compiles structured teaching beats into a consistent, readable sequence. It is not yet a full execution-trace compiler for every algorithm and data structure. The next extension is a library of typed array, tree, linked-list, graph, heap, and dynamic-programming visualizers that render actual state changes.
+
+## Reliability boundaries
+
+- Schema validation is not a formal proof. Generated code and dry runs are not claimed to be executed unless an execution validator actually runs them.
+- LeetCode's public GraphQL API may change or rate-limit requests.
+- Gemini/Groq quotas and model availability are external and can change. Key rotation is best-effort, not a way to bypass provider quotas.
 
 ## Tests
 
-```bash
-pytest
-```
-
-Provider tests use fake models; no live API keys are required.
-
-## MVP limitations
-
-- LeetCode's public GraphQL endpoint may change or rate-limit requests.
-- The LLM response is schema-validated, not formally proven. Execute generated code and compare brute-force/optimized solutions before publishing.
-- Manim rendering currently supports one algorithm pattern. Add typed reusable visualizers for arrays, trees, graphs, DP, etc.
-- Narration text is generated, but TTS/word-level audio synchronization is not implemented in this MVP.
+Run `pytest` for schema, per-run path isolation, animation-source compilation, and provider-router tests.

@@ -10,9 +10,9 @@ query problemList {
 """
 DETAIL_QUERY = """
 query questionData($titleSlug: String!) {
-  question(titleSlug: $titleSlug) {
+  question($titleSlug: String!) {
     questionFrontendId title titleSlug content difficulty exampleTestcases
-    topicTags { name }
+    constraints topicTags { name }
   }
 }
 """
@@ -21,7 +21,7 @@ query questionData($titleSlug: String!) {
 async def fetch_problem(problem_number: int) -> dict:
     headers = {
         "Content-Type": "application/json",
-        "User-Agent": "LeetAI educational application/0.1",
+        "User-Agent": "LeetAI educational application/0.2",
     }
     async with httpx.AsyncClient(timeout=30, headers=headers) as client:
         listing = await client.post(LEETCODE_GRAPHQL_URL, json={"query": LIST_QUERY})
@@ -31,7 +31,8 @@ async def fetch_problem(problem_number: int) -> dict:
             raise RuntimeError(payload["errors"][0].get("message", "LeetCode query failed"))
         questions = payload.get("data", {}).get("problemsetQuestionListV2", {}).get("questions", [])
         match = next(
-            (item for item in questions if str(item.get("questionFrontendId")) == str(problem_number)),
+            (item for item in questions
+             if str(item.get("questionFrontendId")) == str(problem_number)),
             None,
         )
         if not match:

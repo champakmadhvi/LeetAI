@@ -115,7 +115,6 @@ class LLMRouter:
             raise NoProviderKeysError(
                 "No API keys configured. Set GEMINI_API_KEYS and/or GROQ_API_KEYS."
             )
-
         candidates = self._candidates()
         if not candidates:
             details = []
@@ -123,7 +122,8 @@ class LLMRouter:
                 for index in range(len(self._keys(provider))):
                     state = self.states.get((provider, index), KeyState())
                     details.append(
-                        f"{provider}[{index + 1}] cooling down ({state.last_error or 'unavailable'})"
+                        f"{provider}[{index + 1}] cooling down "
+                        f"({state.last_error or 'unavailable'})"
                     )
             raise AllProvidersExhaustedError(details)
 
@@ -133,7 +133,7 @@ class LLMRouter:
             try:
                 model = self.model_factory(
                     provider, key, getattr(self.settings, f"{provider}_model"),
-                    self.settings.llm_temperature
+                    self.settings.llm_temperature,
                 )
                 result = model.invoke(messages, **kwargs)
                 state.failures = 0
@@ -145,21 +145,16 @@ class LLMRouter:
                 state.failures += 1
                 state.last_error = safe
                 diagnostics.append(f"{provider}[{index + 1}]: {safe}")
-
                 status = getattr(exc, "status_code", None)
                 if status in (400, 404):
                     raise ProviderError(
                         f"{provider} rejected the request ({safe}). Check model and prompt."
                     ) from exc
-
-                # Quota/rate limits, expired keys, and transient network errors
-                # advance to the next key. Only request/model errors fail fast.
                 if is_capacity_error(exc) or status in (401, 403):
                     cooldown = self.settings.key_cooldown_seconds
                 else:
                     cooldown = min(60, 5 * state.failures)
                 state.unavailable_until = self.clock() + cooldown
-
         raise AllProvidersExhaustedError(diagnostics)
 
     def get_chat_model(self):

@@ -1,4 +1,5 @@
 from typing import Literal
+
 from pydantic import BaseModel, Field
 
 
@@ -16,6 +17,15 @@ class Approach(BaseModel):
     time_complexity: str
     space_complexity: str
     correctness: str
+    code_walkthrough: list[str] = Field(default_factory=list)
+    time_complexity_reasoning: str = ""
+    space_complexity_reasoning: str = ""
+
+
+class DryRunStep(BaseModel):
+    step: int
+    state: str
+    action: str
 
 
 class TestCase(BaseModel):
@@ -23,18 +33,30 @@ class TestCase(BaseModel):
     input: str
     expected_output: str | None = None
     explanation: str
+    steps: list[DryRunStep] = Field(default_factory=list)
+
+
+class SceneBeat(BaseModel):
+    narration: str
+    visual: str
+    focus: str = ""
+    code_lines: list[int] = Field(default_factory=list)
+    duration_hint: float | None = None
 
 
 class ProblemExplanation(BaseModel):
     title: str
     difficulty: str = "Unknown"
     statement: str
-    examples: list[TestCase] = Field(default_factory=list)
+    input_output_contract: str = ""
     constraints: list[str] = Field(default_factory=list)
+    examples: list[TestCase] = Field(default_factory=list)
     approaches: list[Approach] = Field(default_factory=list)
     edge_cases: list[TestCase] = Field(default_factory=list)
     recommended_approach: str
+    recommendation_reason: str = ""
     narration: list[str] = Field(default_factory=list)
+    animation_beats: list[SceneBeat] = Field(default_factory=list)
     notes: list[str] = Field(default_factory=list)
 
 

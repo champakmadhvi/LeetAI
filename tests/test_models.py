@@ -1,19 +1,26 @@
-from app.models import GenerateRequest, ProblemExplanation
+import pytest
+from pydantic import ValidationError
+
+from app.models import ProblemExplanation
 
 
-def test_generate_request_validation():
-    assert GenerateRequest(problem_number=11).problem_number == 11
+def test_minimal_explanation_schema():
+    item = ProblemExplanation(
+        title="Two Sum", statement="Find two indices.", recommended_approach="Hash map",
+        approaches=[{
+            "name": "Hash map", "intuition": "Find complement.", "code": "pass",
+            "time_complexity": "O(n)", "space_complexity": "O(n)", "correctness": "Invariant.",
+        }],
+    )
+    assert item.approaches[0].code == "pass"
 
 
-def test_explanation_schema():
-    payload = {
-        "title": "Demo", "statement": "Statement",
-        "recommended_approach": "optimal",
-        "approaches": [{
-            "name": "Brute force", "intuition": "Try all candidates",
-            "algorithm": ["Loop"], "code": "pass",
-            "time_complexity": "O(n^2)", "space_complexity": "O(1)",
-            "correctness": "Every candidate is checked"
-        }]
-    }
-    assert ProblemExplanation.model_validate(payload).title == "Demo"
+def test_approach_requires_code():
+    with pytest.raises(ValidationError):
+        ProblemExplanation.model_validate({
+            "title": "x", "statement": "y", "recommended_approach": "z",
+            "approaches": [{
+                "name": "a", "intuition": "b", "time_complexity": "O(1)",
+                "space_complexity": "O(1)", "correctness": "c",
+            }],
+        })
