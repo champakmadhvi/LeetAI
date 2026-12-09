@@ -64,3 +64,15 @@ The current generic renderer compiles structured teaching beats into a consisten
 ## Tests
 
 Run `pytest` for schema, per-run path isolation, animation-source compilation, and provider-router tests.
+
+
+## Deploy on Vercel
+
+The repository root exports the FastAPI instance from `main.py`, a recognized Python/FastAPI entrypoint. Set the Vercel project's **Root Directory** to the repository root (not `app/`). Vercel should detect FastAPI from `requirements.txt`; do not select a static-only output directory or frontend-only preset.
+
+After deployment, verify:
+- `https://YOUR_DEPLOYMENT/api/health` returns JSON from FastAPI.
+- `https://YOUR_DEPLOYMENT/` serves the LeetAI frontend.
+- `POST /api/generate` reaches the FastAPI route rather than returning a Vercel NOT_FOUND page.
+
+Set `GEMINI_API_KEYS` and/or `GROQ_API_KEYS` in Vercel Project Settings → Environment Variables, then redeploy. Video rendering needs native system packages and should be validated separately. Vercel function filesystems are ephemeral; use persistent object storage if generated videos and run artifacts must survive across instances or redeployments.
