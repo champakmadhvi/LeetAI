@@ -1,0 +1,64 @@
+flowchart TD
+  U(["👤 User · LeetCode number"]) --> UI["🌐 React + TypeScript"]
+  UI --> API["⚡ FastAPI"]
+  API --> ORCH["🧭 LangGraph orchestrator"]
+  subgraph L1["LAYER 1 · UNDERSTAND REQUEST"]
+    A1["01 Router"] --> A2["02 Learner Model"] --> A3["03 Curriculum Planner"]
+  end
+  subgraph L2["LAYER 2 · SOLVE & KNOW"]
+    A4["04 Knowledge Retrieval"] --> A5["05 Problem Parser"] --> A6["06 Pattern Recognizer"] --> A7["07 Solution Architect"] --> A8["08 Code Executor & Verifier"] --> A9["09 Complexity & Proof"]
+  end
+  subgraph L3["LAYER 3 · TEACH"]
+    A10["10 Pedagogy"] --> A11["11 Explainer / Script Writer"] --> A12["12 Hint"] --> A13["13 Misconception & Debug"] --> A14["14 Practice Generator"] --> A15["15 Assessment"]
+  end
+  subgraph L4["LAYER 4 · ANIMATION"]
+    A16["16 Visual Planner"] --> A17["17 Trace Generator"] --> A18["18 Scene Compiler"] --> A19["19 Animation Code Generator"] --> A20["20 Render & Repair"] --> A21["21 Visual QA"] --> A22["22 Voice & Sync"] --> A23["23 Composer"]
+  end
+  subgraph L5["LAYER 5 · INTERACTIVITY"]
+    A24["24 Dialogue Agent"] <--> A25["25 Interactive Visualizer"]
+  end
+  subgraph L6["LAYER 6 · QUALITY"]
+    A26["26 Critic Agent"] --> A27["27 Evaluator"]
+  end
+  ORCH --> A1
+  A3 --> A4
+  A9 --> A10
+  A15 --> A16
+  A23 --> A24
+  A25 --> A26
+  A27 --> O(["🎬 Approved lesson"])
+  A27 -. correction .-> A7
+  A27 -. script revision .-> A11
+  A27 -. visual repair .-> A20
+  subgraph TOOLS["SHARED TOOLS"]
+    T1["LLM Gateway · Gemini / GPT / Groq"]
+    T2["LangChain / LangGraph"]
+    T3["Pydantic"]
+    T4["LeetCode API / GraphQL"]
+    T5["Python / AST"]
+    T6["Sandbox / pytest"]
+    T7["Manim"]
+    T8["Remotion"]
+    T9["TTS"]
+    T10["FFmpeg"]
+  end
+  A1 -.-> T1
+  A1 -.-> T2
+  A1 -.-> T3
+  A4 -.-> T4
+  A5 -.-> T5
+  A8 -.-> T6
+  A19 -.-> T7
+  A19 -.-> T8
+  A22 -.-> T9
+  A23 -.-> T10
+  subgraph INFRA["INFRASTRUCTURE"]
+    I1["React · Vercel"] --> I2["FastAPI · Docker"] --> I3["Celery Workers"]
+    I3 <--> I4[("Redis")]
+    I2 <--> I5[("PostgreSQL")]
+    I3 --> I6[("S3 / Cloudflare R2")]
+    I2 --> I7["Logs / Metrics / Traces"]
+  end
+  UI -.-> I1
+  API -.-> I2
+  ORCH -.-> I3

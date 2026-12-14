@@ -1,0 +1,65 @@
+services:
+  api:
+    build: .
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    ports: ["8000:8000"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://leetai:leetai@postgres:5432/leetai
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+      DOCKER_HOST: tcp://sandboxd:2375
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      sandboxd: {condition: service_healthy}
+    volumes: ["./runs:/app/runs"]
+  worker:
+    build: .
+    command: celery -A app.infra.celery_app.celery_app worker --loglevel=INFO --concurrency=2
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://leetai:leetai@postgres:5432/leetai
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+      DOCKER_HOST: tcp://sandboxd:2375
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      sandboxd: {condition: service_healthy}
+    volumes: ["./runs:/app/runs"]
+  sandboxd:
+    image: docker:27-dind
+    privileged: true
+    command: ["dockerd","--host=unix:///var/run/docker.sock","--host=tcp://0.0.0.0:2375","--tls=false","--storage-driver=overlay2"]
+    expose: ["2375"]
+    healthcheck:
+      test: ["CMD","docker","info"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server","--appendonly","yes"]
+    volumes: ["redis_data:/data"]
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: leetai
+      POSTGRES_USER: leetai
+      POSTGRES_PASSWORD: leetai
+    ports: ["5432:5432"]
+    volumes: ["postgres_data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U leetai -d leetai"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+volumes:
+  redis_data:
+  postgres_data:

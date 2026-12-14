@@ -177,3 +177,8 @@ async def get_video(job_id: str):
     return FileResponse(
         path, media_type="video/mp4", filename="leetcode_explanation.mp4"
     )
+
+
+# New durable queue API; legacy endpoints remain available during migration.
+from app.infra.api import router as async_generation_router
+app.include_router(async_generation_router)
