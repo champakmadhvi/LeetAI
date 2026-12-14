@@ -2,7 +2,7 @@
 
 This is the editable source for the six-layer target architecture. The detailed responsibility contracts for each of the 27 agents (task, input, output, tools access), shared services, infrastructure, and current-code mapping are maintained in [docs/architecture/agent-catalog.md](agent-catalog.md).
 
-> Target architecture, not runtime inventory: see the agent catalog for the distinction between planned responsibilities and the agents currently implemented.
+> Implementation status (feature branch): all 27 role instances are registered and executed by a six-layer LangGraph workflow. Supporting modules now exist for Docker-isolated execution, Python trace capture, Remotion, Edge TTS, frame/vision QA, bounded visual repair, Critic/Evaluator gates, and Celery/Redis/PostgreSQL jobs. The catalog remains the source of each role's full task/input/output/tool contract. Some capabilities are intentionally fail-closed or limited by language/provider (see the root README).
 
 ```mermaid
 flowchart TD
