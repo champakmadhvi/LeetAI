@@ -1,7 +1,7 @@
 """LangGraph supervisor for all six layers and 27 specialist roles."""
 from __future__ import annotations
 from typing import Any,TypedDict
-from app.orchestration.agents import AGENT_SPECS,run_layer
+from app.orchestration.agents import AGENT_SPECS,AGENTS,run_layer
 class WorkflowState(TypedDict,total=False):
     problem:dict[str,Any]
     language:str
@@ -10,9 +10,14 @@ class WorkflowState(TypedDict,total=False):
 def _layer_node(layer:int):
     def node(state:WorkflowState)->dict[str,Any]:
         context={"problem":state.get("problem",{}),"language":state.get("language","python"),"prior_artifacts":state.get("artifacts",{})}
-        outputs=run_layer(layer,context)
         artifacts=dict(state.get("artifacts",{}))
-        for output in outputs: artifacts[str(output["agent_id"])]=output
+        if layer==6:
+            # Evaluator consumes the Critic's output; these two agents are deliberately ordered.
+            critic=AGENTS[26].run(context); artifacts["26"]=critic
+            context["prior_artifacts"]=artifacts
+            evaluator=AGENTS[27].run(context); artifacts["27"]=evaluator
+        else:
+            for output in run_layer(layer,context): artifacts[str(output["agent_id"])]=output
         return {"artifacts":artifacts}
     return node
 def build_graph():
