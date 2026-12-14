@@ -20,7 +20,7 @@ def _official_examples(statement:str)->list[dict]:
     return [{"input":m.group(1).strip(),"output":m.group(2).strip()} for m in re.finditer(pattern,text,re.I)]
 
 def _json_marker(stdout:str,marker:str):
-    line=next((line[len(marker):] for line in stdout.splitlines() if line.startswith(marker)),None)
+    line=next((line[len(marker):] for line in reversed(stdout.splitlines()) if line.startswith(marker)),None)
     return json.loads(line) if line else None
 
 def _agent_passed(result:dict,field:str)->bool:
