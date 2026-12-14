@@ -2,6 +2,8 @@
 from __future__ import annotations
 from uuid import uuid4
 from fastapi import APIRouter,HTTPException
+from fastapi.responses import FileResponse
+from pathlib import Path
 from pydantic import BaseModel,Field
 from app.infra.database import init_db,SessionLocal,JobRecord
 from app.infra.tasks import generate_lesson_task
@@ -35,3 +37,13 @@ def read_async_job(job_id:str):
         row=db.get(JobRecord,job_id)
         if row is None: raise HTTPException(status_code=404,detail="Job not found")
         return AsyncJobResponse(job_id=row.id,status=row.status,message=row.message,error=row.error,artifacts=row.artifacts or {})
+
+@router.get("/jobs/{job_id}/video")
+def download_async_video(job_id:str):
+    init_db()
+    with SessionLocal() as db:
+        row=db.get(JobRecord,job_id)
+        if row is None: raise HTTPException(status_code=404,detail="Job not found")
+        path=(row.artifacts or {}).get("video_path")
+        if not path or not Path(path).is_file(): raise HTTPException(status_code=404,detail="Video is not available")
+        return FileResponse(path,media_type="video/mp4",filename="leetai-explanation.mp4")
