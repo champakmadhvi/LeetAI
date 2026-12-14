@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import Any
 from app.providers.router import get_llm_router
+from app.orchestration.contracts import AgentResult
 
 @dataclass(frozen=True)
 class AgentSpec:
@@ -61,8 +62,9 @@ class SpecialistAgent:
         if not isinstance(result,dict): raise ValueError(f"{self.spec.name} must return a JSON object")
         result["agent_id"]=self.spec.id
         result.setdefault("status","completed")
+        result.setdefault("artifact",{})
         result.setdefault("limitations",[])
-        return result
+        return AgentResult.model_validate(result).model_dump()
 
 AGENTS={spec.id:SpecialistAgent(spec) for spec in AGENT_SPECS}
 def run_layer(layer:int,context:dict[str,Any],max_workers:int=3)->list[dict[str,Any]]:
