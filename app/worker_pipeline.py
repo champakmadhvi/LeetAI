@@ -47,10 +47,15 @@ def generate_lesson(problem_number:int,language:str,job_id:str,render_video:bool
         harness_agent=AGENTS[8].run({"instruction":"Create a self-contained Python test harness for the provided LeetCode Solution code. Include the candidate source verbatim, instantiate Solution, invoke the correct method for every official example, compare actual output to the official expected output, and print exactly one JSON line prefixed LEETAI_TESTS:. Return harness_source in artifact. Do not invent examples or expected values. If signature/inputs cannot be determined, set artifact.harness_source to an empty string.","candidate_code":selected.code,"official_examples":examples,"problem_statement_html":problem.get("content",""),"language":language})
         harness=(harness_agent.get("artifact") or {}).get("harness_source","")
         if harness and examples:
-            executed=execute(harness,"python",timeout=10)
-            parsed=_json_marker(executed.get("stdout",""),"LEETAI_TESTS:") if executed.get("ok") else None
-            tests={"passed":bool(parsed and parsed.get("all_passed") is True and len(parsed.get("cases",[]))>=len(examples)),"execution":executed,"report":parsed,"official_examples":len(examples)}
-            if tests["passed"]: trace=trace_python(harness,max_steps=300)
+            try:
+                executed=execute(harness,"python",timeout=10)
+                parsed=_json_marker(executed.get("stdout",""),"LEETAI_TESTS:") if executed.get("ok") else None
+                tests={"passed":bool(parsed and parsed.get("all_passed") is True and len(parsed.get("cases",[]))>=len(examples)),"execution":executed,"report":parsed,"official_examples":len(examples)}
+                if tests["passed"]:
+                    try: trace=trace_python(harness,max_steps=300)
+                    except Exception as exc: trace={"executed":False,"steps":[],"error":str(exc)[:1000]}
+            except Exception as exc:
+                tests={"passed":False,"reason":str(exc)[:1000],"official_examples":len(examples),"harness_created":True}
         else:
             tests={"passed":False,"reason":"Harness or parseable official examples unavailable","official_examples":len(examples),"harness_created":bool(harness)}
     (root/"tests.json").write_text(json.dumps(tests,ensure_ascii=False,indent=2,default=str),encoding="utf-8")
