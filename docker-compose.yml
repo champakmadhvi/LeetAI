@@ -31,7 +31,7 @@ services:
   sandboxd:
     image: docker:27-dind
     privileged: true
-    command: ["dockerd","--host=tcp://0.0.0.0:2375","--tls=false","--storage-driver=overlay2"]
+    command: ["dockerd","--host=unix:///var/run/docker.sock","--host=tcp://0.0.0.0:2375","--tls=false","--storage-driver=overlay2"]
     expose: ["2375"]
     healthcheck:
       test: ["CMD","docker","info"]
