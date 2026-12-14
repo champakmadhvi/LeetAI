@@ -2,6 +2,12 @@
 
 LeetAI turns a LeetCode problem number into a structured, beginner-friendly algorithm lesson and an optional Manim explainer video. It includes a FastAPI backend, browser frontend, Gemini-first/Groq-second provider failover, structured analysis, and per-job output isolation.
 
+## Architecture
+
+The six-layer target architecture and all 27 agent contracts (task, input, output, and tools access) are documented in [`docs/architecture/agent-catalog.md`](docs/architecture/agent-catalog.md). The editable overview is in [`docs/architecture/README.md`](docs/architecture/README.md), with standalone Mermaid source at [`docs/architecture/architecture.mmd`](docs/architecture/architecture.mmd).
+
+> The 27 entries define the target design. The current runtime implementation is smaller; the agent catalog maps the existing modules to target responsibilities and outlines an incremental implementation path.
+
 ## Quick start
 
 Python 3.10+ is recommended.
