@@ -16,7 +16,7 @@ def test_release_gate_fails_closed():
     assert len(result["failed_gates"])==6
 
 def test_release_gate_requires_every_evidence_item():
-    evidence={key:True for key in ("schema_valid","code_tests_passed","trace_verified","visual_qa_passed","audio_sync_passed","video_valid")}
+    evidence={key:True for key in ("schema_valid","code_tests_passed","trace_verified","visual_qa_passed","audio_sync_passed","video_valid","critic_passed","evaluator_passed")}
     assert release_decision(evidence)["decision"]=="approved"
     evidence["trace_verified"]=False
     assert "trace_verified" in release_decision(evidence)["failed_gates"]
