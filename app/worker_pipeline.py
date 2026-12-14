@@ -4,7 +4,7 @@ import asyncio,html,json,re,os
 from pathlib import Path
 from app.services.leetcode import fetch_problem
 from app.agents import ProblemAnalysisAgent,SolutionReviewAgent,NarrationAgent
-from app.orchestration.graph import run_full_workflow
+from app.orchestration.graph import run_full_workflow,AGENT_COUNT
 from app.orchestration.agents import AGENTS
 from app.execution.sandbox import execute
 from app.execution.trace import trace_python
@@ -114,6 +114,6 @@ def generate_lesson(problem_number:int,language:str,job_id:str,render_video:bool
     evaluator_passed=str((evaluator.get("artifact") or {}).get("decision","")).lower() in {"approve","approved","pass","passed"}
     evidence.update({"critic_passed":critic_passed,"evaluator_passed":evaluator_passed})
     decision=release_decision(evidence)
-    report={"job_id":job_id,"problem_number":problem_number,"title":explanation.title,"agent_count":27,"agent_artifacts":str(root/"agent_artifacts.json"),"tests":tests,"trace":str(root/"trace.json"),"video_path":str(video) if video else None,"audio":audio_sync,"visual_qa":visual,"video_inspection":video_meta,"executor_review":executor_review,"trace_agent":trace_agent,"render_agent":render_agent,"visual_agent":visual_agent,"voice_agent":voice_agent,"composer_agent":composer_agent,"critic":critic,"evaluator":evaluator,"release":decision,"run_dir":str(root)}
+    report={"job_id":job_id,"problem_number":problem_number,"title":explanation.title,"agent_count":AGENT_COUNT,"agent_artifacts":str(root/"agent_artifacts.json"),"tests":tests,"trace":str(root/"trace.json"),"video_path":str(video) if video else None,"audio":audio_sync,"visual_qa":visual,"video_inspection":video_meta,"executor_review":executor_review,"trace_agent":trace_agent,"render_agent":render_agent,"visual_agent":visual_agent,"voice_agent":voice_agent,"composer_agent":composer_agent,"critic":critic,"evaluator":evaluator,"release":decision,"run_dir":str(root)}
     (root/"release.json").write_text(json.dumps(report,ensure_ascii=False,indent=2,default=str),encoding="utf-8")
     return report
