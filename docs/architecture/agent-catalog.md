@@ -1,6 +1,6 @@
 # LeetAI — 27-Agent Architecture Catalog
 
-> **Status and accuracy:** This catalog describes the proposed target architecture from the LeetAI system design. It is not a claim that 27 independent runtime agents are currently implemented. The current repository implementation is smaller: `ProblemAnalysisAgent`, `SolutionReviewAgent`, and `NarrationAgent` in `app/agents.py`, plus the LLM provider router, LeetCode service, animation compiler, and renderer. Treat each entry below as a responsibility boundary and implementation contract for incremental development.
+> **Status and accuracy:** On this feature branch, 27 role-specific agent instances are registered in `app/orchestration/agents.py` and executed through `app/orchestration/graph.py`. The async worker also connects the existing analysis/review/narration flow to execution, trace, rendering, audio, visual QA and release evaluation. Some role tool integrations remain bounded or incomplete: Python trace requires a generated invocation harness; visual QA depends on a vision-capable configured model; subtitles are segment-aligned, not word-aligned; non-Python execution traces are not implemented. The release evaluator fails closed when evidence is absent. See the root README for operational and security limitations.
 
 ## System flow
 
