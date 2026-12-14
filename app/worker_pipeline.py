@@ -1,6 +1,6 @@
 """End-to-end LeetAI worker pipeline with strict evidence-based release."""
 from __future__ import annotations
-import asyncio,html,json,re
+import asyncio,html,json,re,os
 from pathlib import Path
 from app.services.leetcode import fetch_problem
 from app.agents import ProblemAnalysisAgent,SolutionReviewAgent,NarrationAgent
@@ -65,7 +65,7 @@ def generate_lesson(problem_number:int,language:str,job_id:str,render_video:bool
     video_meta={"passed":False,"issues":["rendering_not_requested"]}
     if render_video:
         audio=None
-        try: audio=asyncio.run(synthesize_edge_tts(explanation.narration,root/"audio"))
+        try: audio=asyncio.run(synthesize_edge_tts(explanation.narration,root/"audio",voice=os.getenv("TTS_VOICE","en-US-AriaNeural")))
         except Exception as exc: audio_sync={"ok":False,"reason":str(exc)[:1000]}
         base_beats=[b.model_dump() for b in explanation.animation_beats]
         durations=(audio or {}).get("segment_durations",[])
