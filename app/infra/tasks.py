@@ -14,7 +14,7 @@ def generate_lesson_task(self,job_id:str,problem_number:int,language:str="python
         result=generate_lesson(problem_number,language,job_id)
         with SessionLocal() as db:
             row=db.get(JobRecord,job_id)
-            row.status="completed"; row.message="Pipeline completed; release decision is in artifacts"; row.artifacts=result
+            row.status="completed" if result.get("release",{}).get("decision")=="approved" else "blocked"; row.message="Release approved" if row.status=="completed" else "Pipeline finished; release gates blocked publication"; row.artifacts=result
             for key in ("video_path","agent_artifacts","trace","run_dir"):
                 uri=result.get(key)
                 if uri:
