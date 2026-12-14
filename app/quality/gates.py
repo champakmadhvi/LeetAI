@@ -3,6 +3,7 @@ from __future__ import annotations
 import base64,json,shutil,subprocess
 from pathlib import Path
 from typing import Any
+from app.orchestration.contracts import ReleaseEvidence
 REQUIRED=("schema_valid","code_tests_passed","trace_verified","visual_qa_passed","audio_sync_passed","video_valid","critic_passed","evaluator_passed")
 def inspect_video(video_path:str|Path)->dict[str,Any]:
     path=Path(video_path)
@@ -17,6 +18,7 @@ def inspect_video(video_path:str|Path)->dict[str,Any]:
     if duration<=0: issues.append("invalid_duration")
     return {"passed":not issues,"issues":issues,"duration_seconds":duration,"width":video.get("width") if video else None,"height":video.get("height") if video else None,"metadata_verified":True}
 def release_decision(evidence:dict[str,Any])->dict[str,Any]:
+    evidence=ReleaseEvidence.model_validate(evidence).model_dump()
     failed=[key for key in REQUIRED if evidence.get(key) is not True]
     return {"decision":"approved" if not failed else "blocked","passed":not failed,"failed_gates":failed,"evidence":evidence}
 def sample_frame_qa(video_path:str|Path,output_dir:str|Path,samples:int=5)->dict[str,Any]:
