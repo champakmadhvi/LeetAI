@@ -13,7 +13,7 @@ def test_registry_has_27_unique_independent_agents():
 def test_release_gate_fails_closed():
     result=release_decision({})
     assert result["decision"]=="blocked"
-    assert len(result["failed_gates"])==6
+    assert len(result["failed_gates"])==8
 
 def test_release_gate_requires_every_evidence_item():
     evidence={key:True for key in ("schema_valid","code_tests_passed","trace_verified","visual_qa_passed","audio_sync_passed","video_valid","critic_passed","evaluator_passed")}
