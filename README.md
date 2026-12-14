@@ -38,7 +38,7 @@ For the full async stack, configure provider keys in .env and start Docker Compo
 ## API
 
 - Legacy: POST /api/generate, then poll GET /api/jobs/{job_id}.
-- Async: POST /api/v2/generate with {"problem_number":11,"language":"python"}; poll GET /api/v2/jobs/{job_id}. This path uses Celery, Redis and PostgreSQL and runs the 27-role pipeline. It renders Remotion output and returns artifact paths plus a release decision.
+- Async: POST /api/v2/generate with {"problem_number":11,"language":"python"}; poll GET /api/v2/jobs/{job_id}. This path uses Celery, Redis and PostgreSQL and runs the 27-role pipeline. It renders Remotion output and returns artifact paths plus a release decision. Download a generated video from GET /api/v2/jobs/{job_id}/video.
 
 ## Run layout
 
