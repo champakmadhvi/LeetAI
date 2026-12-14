@@ -15,5 +15,6 @@ def render_remotion(run_dir:str|Path,beats:list[dict[str,Any]],output:str|Path|N
     if not shutil.which("npm"): raise RuntimeError("Node.js and npm are required for Remotion rendering")
     root=create_project(run_dir,beats); target=Path(output) if output else root/"out.mp4"
     subprocess.run(["npm","install","--no-audit","--no-fund"],cwd=root,check=True,timeout=600)
+    subprocess.run(["npx","remotion","browser","ensure"],cwd=root,check=True,timeout=600)
     subprocess.run(["npx","remotion","render","src/index.tsx","LeetAILesson",str(target)],cwd=root,check=True,timeout=1200)
     return str(target)
