@@ -92,9 +92,14 @@ def generate_lesson(problem_number:int,language:str,job_id:str,render_video:bool
             except Exception as exc: audio_sync={"ok":False,"reason":str(exc)[:1000],"audio":audio}
         video=final_video
         video_meta=inspect_video(video)
+    media_context={"problem":problem,"beats":beats if render_video else [],"rendered_video":str(video) if video else None,"video_inspection":video_meta,"audio_sync":audio_sync,"visual_qa":visual,"tests":tests,"trace":trace}
+    render_agent=AGENTS[20].run({"instruction":"Review the actual render result and repair history. Return artifact.passed true only if the render completed and video metadata is valid; list repair suggestions otherwise.","media":media_context})
+    visual_agent=AGENTS[21].run({"instruction":"Review the actual sampled-frame and multimodal QA report. Return artifact.passed true only if semantic visual review completed and found no blocking issues.","media":media_context})
+    voice_agent=AGENTS[22].run({"instruction":"Review the measured TTS segment timing and video duration. Return artifact.passed true only if audio and video durations align and subtitles have measured segment timing.","media":media_context})
+    composer_agent=AGENTS[23].run({"instruction":"Review the final composed video and artifact metadata. Return artifact.passed true only if final video exists and ffprobe validation passed.","media":media_context})
     code_tests_passed=tests.get("passed") is True
     trace_verified=bool(trace.get("executed") and trace.get("step_count",0)>0 and code_tests_passed)
-    evidence={"schema_valid":True,"code_tests_passed":code_tests_passed,"trace_verified":trace_verified,"visual_qa_passed":visual.get("passed") is True and visual.get("semantic_review")=="completed","audio_sync_passed":audio_sync.get("ok") is True,"video_valid":video_meta.get("passed") is True}
+    evidence={"schema_valid":True,"code_tests_passed":code_tests_passed,"trace_verified":trace_verified,"visual_qa_passed":visual.get("passed") is True and visual.get("semantic_review")=="completed" and _agent_passed(visual_agent,"passed"),"audio_sync_passed":audio_sync.get("ok") is True and _agent_passed(voice_agent,"passed"),"video_valid":video_meta.get("passed") is True and _agent_passed(composer_agent,"passed") and _agent_passed(render_agent,"passed")}
     critic=AGENTS[26].run({"instruction":"Critique the actual evidence. Set artifact.passed=true only if every required evidence item passes; list issues with severity and evidence.","evidence":evidence,"problem":problem,"solution":selected.model_dump(),"visual_qa":visual})
     critic_passed=_agent_passed(critic,"passed")
     preliminary=release_decision({**evidence,"critic_passed":critic_passed,"evaluator_passed":False})
@@ -102,6 +107,6 @@ def generate_lesson(problem_number:int,language:str,job_id:str,render_video:bool
     evaluator_passed=str((evaluator.get("artifact") or {}).get("decision","")).lower() in {"approve","approved","pass","passed"}
     evidence.update({"critic_passed":critic_passed,"evaluator_passed":evaluator_passed})
     decision=release_decision(evidence)
-    report={"job_id":job_id,"problem_number":problem_number,"title":explanation.title,"agent_count":27,"agent_artifacts":str(root/"agent_artifacts.json"),"tests":tests,"trace":str(root/"trace.json"),"video_path":str(video) if video else None,"audio":audio_sync,"visual_qa":visual,"video_inspection":video_meta,"critic":critic,"evaluator":evaluator,"release":decision,"run_dir":str(root)}
+    report={"job_id":job_id,"problem_number":problem_number,"title":explanation.title,"agent_count":27,"agent_artifacts":str(root/"agent_artifacts.json"),"tests":tests,"trace":str(root/"trace.json"),"video_path":str(video) if video else None,"audio":audio_sync,"visual_qa":visual,"video_inspection":video_meta,"render_agent":render_agent,"visual_agent":visual_agent,"voice_agent":voice_agent,"composer_agent":composer_agent,"critic":critic,"evaluator":evaluator,"release":decision,"run_dir":str(root)}
     (root/"release.json").write_text(json.dumps(report,ensure_ascii=False,indent=2,default=str),encoding="utf-8")
     return report
