@@ -44,7 +44,9 @@ def semantic_frame_review(frames:list[str],beats:list[dict[str,Any]])->dict[str,
         response=get_llm_router().get_chat_model().invoke([SystemMessage(content="You are a strict visual QA reviewer. Do not infer unseen details. Fail if text is clipped, unreadable, blank, or unrelated. Return JSON only."),HumanMessage(content=parts)])
         raw=response.content if hasattr(response,"content") else str(response)
         if isinstance(raw,list): raw="".join(x.get("text","") if isinstance(x,dict) else str(x) for x in raw)
-        result=json.loads(str(raw).strip())
+        raw=str(raw).strip()
+        if raw.startswith(chr(96)*3): raw=raw.split("\n",1)[1].rsplit(chr(96)*3,1)[0].strip()
+        result=json.loads(raw)
         return {"passed":result.get("passed") is True,"issues":result.get("issues",[]),"repair_suggestions":result.get("repair_suggestions",[]),"semantic_review":"completed"}
     except Exception as exc:
         return {"passed":False,"issues":[f"vision_review_unavailable: {str(exc)[:300]}"],"semantic_review":"failed"}
